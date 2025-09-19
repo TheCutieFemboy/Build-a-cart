@@ -1,0 +1,161 @@
+local forwardDistance = 1000000000000000
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local RailSystem = ReplicatedStorage.Framework.Features.RailSystem
+local RebirthSystem = ReplicatedStorage.Framework.Features.RebirthSystem
+local autoFarmActive = false
+local menuOpen = true
+
+local function doLaunch() RailSystem.LaunchUtil.RemoteEvent:FireServer("Launch") end
+local function doReturn() RailSystem.LaunchUtil.RemoteEvent:FireServer("Return") end
+local function buyCartSpam()
+    for i = 1, 10 do
+        RailSystem.CartUtil.RemoteEvent:FireServer("BuyCart")
+        task.wait(0.05)
+    end
+end
+local function doRebirth()
+    for i = 1, 2 do
+        RebirthSystem.RebirthUtil.RemoteEvent:FireServer("Rebirth")
+        task.wait(0.1)
+    end
+end
+local function teleportForward()
+    local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if humanoid and humanoid.SeatPart then
+        local seat = humanoid.SeatPart
+        local vehicleModel = seat:FindFirstAncestorOfClass("Model")
+        if vehicleModel then
+            if not vehicleModel.PrimaryPart then vehicleModel.PrimaryPart = seat end
+            local currentCFrame = vehicleModel.PrimaryPart.CFrame
+            vehicleModel:SetPrimaryPartCFrame(currentCFrame + (currentCFrame.LookVector * forwardDistance))
+        end
+    else
+        local root = character:FindFirstChild("HumanoidRootPart")
+        if root then
+            local currentCFrame = root.CFrame
+            root.CFrame = currentCFrame + (currentCFrame.LookVector * forwardDistance)
+        end
+    end
+end
+local function fullCycle()
+    doLaunch()
+    task.wait(1)
+    teleportForward()
+    task.wait(2)
+    doReturn()
+    task.wait(2)
+    buyCartSpam()
+    doRebirth()
+end
+local function toggleAutoFarm(button)
+    autoFarmActive = not autoFarmActive
+    button.Text = "Auto Farm : " .. (autoFarmActive and "ON" or "OFF")
+    button:TweenSize(UDim2.new(1, -10, 0, 50), "Out", "Quad", 0.1, true)
+    task.wait(0.1)
+    button:TweenSize(UDim2.new(1, -20, 0, 40), "Out", "Quad", 0.1, true)
+    if autoFarmActive then
+        task.spawn(function()
+            while autoFarmActive do fullCycle() end
+        end)
+    end
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ShidoGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 200, 0, 80)
+Frame.Position = UDim2.new(0.1, 0, 0.1, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Frame.BackgroundTransparency = 0.1
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+Frame.Visible = menuOpen
+Frame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 12)
+UICorner.Parent = Frame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Thickness = 1
+UIStroke.Color = Color3.fromRGB(255, 255, 255)
+UIStroke.Parent = Frame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Text = "by Shido"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.BackgroundTransparency = 1
+Title.Parent = Frame
+
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Size = UDim2.new(0, 40, 0, 40)
+ToggleButton.Position = UDim2.new(0, 10, 0, 10)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+ToggleButton.Text = "≡"
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 20
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButton.Parent = ScreenGui
+
+local UICornerBtn = Instance.new("UICorner")
+UICornerBtn.CornerRadius = UDim.new(0, 8)
+UICornerBtn.Parent = ToggleButton
+
+ToggleButton.MouseButton1Click:Connect(function()
+    menuOpen = not menuOpen
+    if menuOpen then
+        Frame.Visible = true
+        Frame.Position = UDim2.new(0.1, 0, -0.2, 0)
+        Frame:TweenPosition(UDim2.new(0.1, 0, 0.1, 0), "Out", "Quad", 0.4, true)
+        Frame:TweenSize(UDim2.new(0, 200, 0, 80), "Out", "Quad", 0.4, true)
+        ToggleButton:TweenRotation(0, "Out", "Quad", 0.3, true)
+    else
+        Frame:TweenPosition(UDim2.new(0.1, 0, -0.2, 0), "Out", "Quad", 0.3, true)
+        Frame:TweenSize(UDim2.new(0, 200, 0, 0), "Out", "Quad", 0.3, true)
+        task.wait(0.3)
+        Frame.Visible = false
+        ToggleButton:TweenRotation(90, "Out", "Quad", 0.3, true)
+    end
+end)
+
+local function createButton(name, order, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -20, 0, 40)
+    btn.Position = UDim2.new(0, 10, 0, 35)
+    btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 16
+    btn.Text = name
+    btn.Parent = Frame
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = btn
+
+    btn.MouseEnter:Connect(function()
+        btn:TweenSize(UDim2.new(1, -10, 0, 45), "Out", "Quad", 0.2, true)
+        btn.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+    end)
+    btn.MouseLeave:Connect(function()
+        btn:TweenSize(UDim2.new(1, -20, 0, 40), "Out", "Quad", 0.2, true)
+        btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    end)
+
+    btn.MouseButton1Click:Connect(function()
+        callback(btn)
+    end)
+end
+
+createButton("Auto Farm : OFF", 1, toggleAutoFarm)
